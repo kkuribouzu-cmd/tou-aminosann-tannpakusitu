@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>糖類・アミノ酸・タンパク質</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef5f4;color:#142e32;font:1rem/1.65 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:clamp(16px,4vw,36px)}
+header{border-bottom:2px solid #a8c9c4;margin-bottom:20px;padding-bottom:14px}
+h1{margin:0;font-size:clamp(1.55rem,5vw,2.2rem)}
+header p{margin:2px 0;color:#36565b}
+section{background:white;border:1px solid #c9dbd8;border-radius:16px;padding:clamp(16px,4vw,28px)}
+.structure{display:block;white-space:pre;overflow-x:auto;margin-top:10px;padding:8px 12px;background:#eef5f4;font:1rem/1.45 ui-monospace,monospace}
+#topics{margin:0 0 18px}
+#topics button[aria-pressed="true"]{background:#143d43;border-color:#143d43}
+progress{display:block;width:100%;height:10px;accent-color:#00685c}
+#status{font-weight:700;color:#36565b;margin:10px 0}
+h2{font-size:1.2rem;margin:12px 0 18px}
+button{font:inherit;font-weight:650;border-radius:8px;cursor:pointer;padding:10px 14px}
+#options{display:grid;gap:8px}
+#options button{text-align:left;background:#f6faf9;color:inherit;border:1px solid #a8c9c4}
+#options button:hover:not(:disabled){background:#e1f1ed;border-color:#00685c}
+#options button:disabled{cursor:default;opacity:1}
+#options .correct{background:#e1f4e8;border-color:#26744b;color:#12492c}
+#options .wrong{background:#fff0ee;border-color:#ac4640;color:#802b26}
+button:focus-visible,h2:focus-visible{outline:3px solid #1759a9;outline-offset:3px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.actions button{background:#00685c;color:white;border:1px solid #00685c}
+.actions button:hover{background:#004e45}
+#feedback:not(:empty){background:#eef5fa;border-left:4px solid #336578;padding:10px 12px;margin:16px 0 0}
+#feedback p{margin:4px 0 0}
+</style>
+</head>
+<body>
+<main>
+<header><h1>糖類・アミノ酸・タンパク質</h1><p>高校化学｜四択クイズ</p></header>
+<section aria-labelledby="question">
+<div class="actions" id="topics" aria-label="出題範囲"></div>
+<progress id="progress" aria-label="クイズの進み具合"></progress>
+<p id="status"></p>
+<h2 id="question" tabindex="-1"></h2>
+<div id="options"></div>
+<div id="feedback" aria-live="polite"></div>
+<div class="actions">
+<button id="next" hidden></button>
+<button id="retry" hidden>間違えた問題を解き直す</button>
+<button id="restart" hidden>全問を解き直す</button>
+</div>
+</section>
+</main>
+<script>
+'use strict';
+const groups = [
+  [
+    "糖類",
+    [
+      [
+        "グルコースとフルクトースの分類として正しいものはどれか。",
+        "どちらも単糖類",
+        "どちらも二糖類",
+        "グルコースは単糖類、フルクトースは二糖類",
+        "グルコースは二糖類、フルクトースは単糖類",
+        "グルコースもフルクトースも分子式は C₆H₁₂O₆ で、それぞれ単糖である。"
+      ],
+      [
+        "グルコースとフルクトースの鎖状構造に含まれる官能基の組合せとして正しいものはどれか。",
+        "グルコースはアルデヒド基、フルクトースはケトン基",
+        "グルコースはケトン基、フルクトースはアルデヒド基",
+        "どちらもアルデヒド基",
+        "どちらもケトン基",
+        "鎖状のグルコースは末端に −CHO をもつ。フルクトースでは鎖の途中にカルボニル基がある。"
+      ],
+      [
+        "スクロース（ショ糖）を完全に加水分解すると、どの単糖が生じるか。",
+        "グルコースとフルクトース",
+        "グルコースとガラクトース",
+        "グルコースのみ",
+        "フルクトースとガラクトース",
+        "スクロース1分子は、グルコース1分子とフルクトース1分子に分かれる。"
+      ],
+      [
+        "ラクトース（乳糖）を完全に加水分解すると、どの単糖が生じるか。",
+        "グルコースとガラクトース",
+        "グルコースとフルクトース",
+        "ガラクトースのみ",
+        "グルコースのみ",
+        "ラクトースはガラクトースとグルコースが結合した二糖である。"
+      ],
+      [
+        "次の二糖のうち、加水分解する前の水溶液がフェーリング液を還元しないものはどれか。",
+        "スクロース",
+        "マルトース",
+        "ラクトース",
+        "セロビオース",
+        "スクロースでは構成する2つの単糖の、環が開く位置にあたる炭素どうしが結合している。残りの3つには、環が開いてアルデヒド基を生じられる部分がある。"
+      ],
+      [
+        "フルクトースがフェーリング液を還元する理由として最も適切なものはどれか。",
+        "アルカリ性の液中で、アルデヒド基をもつ糖に変化するため",
+        "鎖状フルクトースがアルデヒド基をもつため",
+        "加水分解されてグルコースが生じるため",
+        "ケトン基がカルボキシ基に変化して酸性になるため",
+        "アルカリ性では、フルクトースの一部がグルコースなどのアルドースに異性化する。生じたアルドースが銅(II)イオンを還元する。"
+      ],
+      [
+        "デンプンとセルロースをそれぞれ完全に加水分解すると、最終的にどの単糖が得られるか。",
+        "どちらもグルコース",
+        "デンプンはグルコース、セルロースはフルクトース",
+        "デンプンはフルクトース、セルロースはグルコース",
+        "どちらもガラクトース",
+        "どちらもグルコースを構成単位とする。グルコースどうしの結合の向きが異なる。"
+      ],
+      [
+        "アミロースにヨウ素液を加えると青色を示す。アミロースのどのような構造がこの呈色に関わるか。",
+        "グルコースの鎖がつくるらせん構造",
+        "グルコースの鎖がつくる直線状の構造",
+        "グルコース単体の鎖状構造",
+        "グルコース単体の環状構造",
+        "ヨウ素を含む化学種がアミロースのらせんの内側に取り込まれ、青色を示す。"
+      ],
+      [
+        "セルロースで、隣り合うグルコース残基を結ぶ結合はどれか。",
+        "β-1,4-グリコシド結合",
+        "α-1,4-グリコシド結合",
+        "α-1,6-グリコシド結合",
+        "β-1,6-グリコシド結合",
+        "セルロースではβ-1,4-結合が繰り返される。デンプンの主鎖にはα-1,4-結合があり、アミロペクチンの枝分かれにはα-1,6-結合がある。"
+      ],
+      [
+        "マルトース1.0 molを完全に加水分解すると、グルコースは何mol生じるか。",
+        "2.0 mol",
+        "0.50 mol",
+        "1.0 mol",
+        "3.0 mol",
+        "マルトース1分子が水1分子と反応すると、グルコース2分子になる。物質量の比も 1：2 である。"
+      ],
+      [
+        "鎖状グルコースの示性式として正しいものはどれか。",
+        "CHO–(CHOH)₄–CH₂OH",
+        "CH₂OH–CO–(CHOH)₃–CH₂OH",
+        "COOH–(CHOH)₄–CH₂OH",
+        "CHO–(CHOH)₃–CH₂OH",
+        "鎖状グルコースは炭素原子を6個もち、鎖の端にアルデヒド基 −CHO がある。"
+      ],
+      [
+        "次の鎖状構造をもつ単糖はどれか。\nCH₂OH–CO–(CHOH)₃–CH₂OH",
+        "フルクトース",
+        "グルコース",
+        "ガラクトース",
+        "リボース",
+        "炭素原子は6個で、2位の炭素にケトン基がある。グルコースとガラクトースの鎖状構造では、末端にアルデヒド基がある。"
+      ],
+      [
+        "次のフィッシャー投影式で表される単糖はどれか。\n       CHO\n       │\n   H ─ C ─ OH\n       │\n  OH ─ C ─ H\n       │\n   H ─ C ─ OH\n       │\n   H ─ C ─ OH\n       │\n       CH₂OH",
+        "D-グルコース",
+        "D-ガラクトース",
+        "D-フルクトース",
+        "D-リボース",
+        "D-グルコースは上端に −CHO があり、2位から5位までのOHの位置は右・左・右・右である。D-ガラクトースでは4位のOHが左にある。"
+      ],
+      [
+        "D-グルコースの六員環をハース式で表し、5位の炭素に結合する −CH₂OH を環の上に描いた。α-D-グルコースの1位のOHはどちらを向くか。",
+        "環の下",
+        "環の上",
+        "環と同じ平面内で右",
+        "環と同じ平面内で左",
+        "α型では、1位のOHと5位の −CH₂OH は環の反対側を向く。β型では同じ側を向く。"
+      ],
+      [
+        "マルトースでは、2個のグルコース残基がどの結合でつながっているか。",
+        "α-1,4-グリコシド結合",
+        "β-1,4-グリコシド結合",
+        "α-1,6-グリコシド結合",
+        "β-1,6-グリコシド結合",
+        "片方のα型の1位と、もう片方の4位が酸素原子を介して結合する。後者の1位は遊離しているため、マルトースは還元性を示す。"
+      ],
+      [
+        "アミロペクチンの枝分かれをつくる結合はどれか。",
+        "α-1,6-グリコシド結合",
+        "α-1,4-グリコシド結合",
+        "β-1,4-グリコシド結合",
+        "β-1,6-グリコシド結合",
+        "アミロペクチンではα-1,4-結合が鎖をつくり、α-1,6-結合が枝分かれをつくる。"
+      ],
+      [
+        "グルコース2分子からマルトース1分子ができるとき、水1分子が取れる。マルトースの分子式はどれか。",
+        "C₁₂H₂₂O₁₁",
+        "C₁₂H₂₄O₁₂",
+        "C₁₂H₂₀O₁₀",
+        "C₆H₁₀O₅",
+        "C₆H₁₂O₆を2分子分合わせた組成からH₂Oを1分子分引く。"
+      ],
+      [
+        "デンプンの繰り返し単位を (C₆H₁₀O₅)ₙ と表す。繰り返し単位162 g相当が完全に加水分解すると、グルコースは何g得られるか。原子量は C＝12、H＝1、O＝16 とする。",
+        "180 g",
+        "162 g",
+        "144 g",
+        "342 g",
+        "繰り返し単位1 mol相当の式量は162で、加水分解で生じるグルコース1 molの質量は180 gである。水が反応に加わるため質量が増える。"
+      ],
+      [
+        "スクロースに含まれるグルコースとフルクトースは、各単糖のどの位置でつながっているか。",
+        "グルコースの1位とフルクトースの2位",
+        "グルコースの1位とフルクトースの4位",
+        "グルコースの4位とフルクトースの2位",
+        "グルコースの6位とフルクトースの6位",
+        "グルコースの1位とフルクトースの2位は、それぞれ鎖状構造のカルボニル基に由来する炭素である。この2か所を使って結合している。"
+      ]
+    ]
+  ],
+  [
+    "アミノ酸",
+    [
+      [
+        "α-アミノ酸の「α」は、アミノ基が結合する炭素の位置を示す。その炭素はどこにあるか。",
+        "カルボキシ基の炭素のすぐ隣",
+        "カルボキシ基の炭素そのもの",
+        "カルボキシ基の炭素から2つ隣",
+        "炭素鎖の反対側の末端",
+        "カルボキシ基の炭素に直接つながる炭素をα炭素という。アラニン CH₃–CH(NH₂)–COOH では中央の CH がα炭素である。"
+      ],
+      [
+        "グリシン H₂N–CH₂–COOH のα炭素が不斉炭素原子にならないのはなぜか。",
+        "α炭素に水素原子が2個結合しているため",
+        "α炭素は二重結合をつくるため",
+        "アミノ基とカルボキシ基が同じ基だから",
+        "分子全体の電荷が0になるため",
+        "不斉炭素原子となるには、炭素に4種類の原子または原子団が結合している必要がある。グリシンではそのうち2つがHである。"
+      ],
+      [
+        "グリシンの等電点付近で最も多く存在する形はどれか。",
+        "⁺H₃N–CH₂–COO⁻",
+        "H₂N–CH₂–COOH",
+        "⁺H₃N–CH₂–COOH",
+        "H₂N–CH₂–COO⁻",
+        "−NH₃⁺ と −COO⁻ を同じ分子内にもつ形を双性イオンという。正負の電荷を合わせると0になる。"
+      ],
+      [
+        "十分に酸性の水溶液中で、グリシンが主にとる形はどれか。",
+        "⁺H₃N–CH₂–COOH",
+        "⁺H₃N–CH₂–COO⁻",
+        "H₂N–CH₂–COO⁻",
+        "H₂N–CH₂–COOH",
+        "酸性が強いと −COO⁻ が H⁺ を受け取って −COOH になる。アミノ基の部分は主に −NH₃⁺ で、全体の電荷は +1 である。"
+      ],
+      [
+        "十分に塩基性の水溶液中で、アラニンが主にとる形はどれか。",
+        "H₂N–CH(CH₃)–COO⁻",
+        "⁺H₃N–CH(CH₃)–COOH",
+        "⁺H₃N–CH(CH₃)–COO⁻",
+        "H₂N–CH(CH₃)–COOH",
+        "塩基性が強いと −NH₃⁺ が H⁺ を失って −NH₂ になる。カルボキシ基の部分は主に −COO⁻ で、全体の電荷は −1 である。"
+      ],
+      [
+        "あるアミノ酸を、等電点より高いpHで電気泳動させた。アミノ酸は主にどちらへ移動するか。",
+        "正の電極の方向",
+        "負の電極の方向",
+        "平均の電荷が0なので移動しない",
+        "正負の電極に同じ割合で移動する",
+        "等電点よりpHが高いと、アミノ酸は平均として負の電荷をもつ。したがって正の電極の方向に移動する。"
+      ],
+      [
+        "次のうち、側鎖にもカルボキシ基をもつ酸性アミノ酸はどれか。",
+        "グルタミン酸",
+        "グリシン",
+        "アラニン",
+        "リシン",
+        "グルタミン酸は側鎖にもカルボキシ基をもつ。リシンは側鎖にアミノ基をもつ塩基性アミノ酸である。"
+      ],
+      [
+        "グリシンにニンヒドリンを作用させると、一般に何色に呈色するか。",
+        "青紫色",
+        "黄緑色",
+        "赤褐色",
+        "橙赤色",
+        "グリシンのような多くのα-アミノ酸は、ニンヒドリン反応で青紫色を示す。"
+      ],
+      [
+        "アミノ酸2分子の間に形成されるペプチド結合は、どの構造で表されるか。",
+        "−CO−NH−",
+        "−CO−O−",
+        "−NH−NH−",
+        "−O−O−",
+        "一方のカルボキシ基と他方のアミノ基から水1分子が取れ、−CO−NH− ができる。"
+      ],
+      [
+        "直鎖状のトリペプチド1分子を完全に加水分解するとき、切断されるペプチド結合はいくつか。",
+        "2個",
+        "1個",
+        "3個",
+        "4個",
+        "トリペプチドは3個のアミノ酸残基が一列につながった構造で、隣り合う残基の間に計2個のペプチド結合がある。"
+      ],
+      [
+        "次の示性式で表されるアミノ酸はどれか。\nCH₃–CH(NH₂)–COOH",
+        "アラニン",
+        "グリシン",
+        "セリン",
+        "バリン",
+        "アラニンの側鎖は −CH₃ である。グリシンの側鎖は −H、セリンは −CH₂OH である。"
+      ],
+      [
+        "側鎖にヒドロキシ基をもつセリンの示性式はどれか。",
+        "HO–CH₂–CH(NH₂)–COOH",
+        "CH₃–CH(NH₂)–COOH",
+        "HS–CH₂–CH(NH₂)–COOH",
+        "H₂N–CH₂–COOH",
+        "セリンの側鎖は −CH₂OH、システインの側鎖は −CH₂SH である。末端の −OH と −SH の違いに注目する。"
+      ],
+      [
+        "次のうち、フェニルアラニンの側鎖を表す構造はどれか。",
+        "−CH₂–C₆H₅",
+        "−CH₂–OH",
+        "−CH₂–SH",
+        "−CH(CH₃)₂",
+        "フェニルアラニンの側鎖には、−CH₂− を介してフェニル基 −C₆H₅ がつながる。"
+      ],
+      [
+        "次の示性式で表されるアミノ酸の分類はどれか。\nHOOC–CH₂–CH₂–CH(NH₂)–COOH",
+        "酸性アミノ酸",
+        "塩基性アミノ酸",
+        "中性アミノ酸",
+        "アミノ酸以外の化合物",
+        "この分子はグルタミン酸で、側鎖にも −COOH がある。酸性アミノ酸に分類される。"
+      ],
+      [
+        "リシンの側鎖は −(CH₂)₄−NH₂ である。側鎖が示す性質はどれか。",
+        "側鎖のアミノ基が H⁺ を受け取る",
+        "側鎖のカルボキシ基が H⁺ を放出する",
+        "側鎖のチオール基が酸化される",
+        "側鎖のフェノール性ヒドロキシ基が H⁺ を放出する",
+        "側鎖の −NH₂ は H⁺ を受け取って −NH₃⁺ になる。リシンは塩基性アミノ酸である。"
+      ],
+      [
+        "グリシンからアラニンの順につながるジペプチド Gly–Ala の構造はどれか。",
+        "H₂N–CH₂–CO–NH–CH(CH₃)–COOH",
+        "H₂N–CH(CH₃)–CO–NH–CH₂–COOH",
+        "H₂N–CH₂–CO–NH–CH₂–COOH",
+        "H₂N–CH(CH₃)–CO–NH–CH(CH₃)–COOH",
+        "配列はN末端からC末端へ書く。左側がグリシン残基、右側がアラニン残基になる。"
+      ],
+      [
+        "次のグリシンの双性イオンに H⁺ が1個結合すると、主にどの形になるか。\n⁺H₃N–CH₂–COO⁻",
+        "⁺H₃N–CH₂–COOH",
+        "H₂N–CH₂–COO⁻",
+        "H₂N–CH₂–COOH",
+        "⁺H₃N–CH₂–COO⁻",
+        "−COO⁻ が H⁺ を受け取って −COOH になり、分子全体の電荷は +1 になる。"
+      ],
+      [
+        "同じpHでアミノ酸AとBを電気泳動すると、Aは正の電極へ、Bは負の電極へ移動した。等電点とそのpHの大小関係はどれか。",
+        "Aの等電点 ＜ pH ＜ Bの等電点",
+        "Bの等電点 ＜ pH ＜ Aの等電点",
+        "pH ＜ Aの等電点 ＜ Bの等電点",
+        "Aの等電点 ＜ Bの等電点 ＜ pH",
+        "Aは平均して負に帯電するので、pHはAの等電点より高い。Bは平均して正に帯電するので、pHはBの等電点より低い。"
+      ]
+    ]
+  ],
+  [
+    "タンパク質",
+    [
+      [
+        "タンパク質の一次構造は何を指すか。",
+        "ポリペプチド鎖のアミノ酸配列",
+        "αヘリックスの形",
+        "1本のポリペプチド鎖全体の立体構造",
+        "複数のポリペプチド鎖の組み合わせ",
+        "一次構造は、アミノ酸残基がどの順番でつながっているかを表す。"
+      ],
+      [
+        "タンパク質のαヘリックスやβシートを安定化する主な相互作用はどれか。",
+        "主鎖の C＝O と N−H の間の水素結合",
+        "側鎖の間のペプチド結合",
+        "主鎖の炭素原子どうしのイオン結合",
+        "すべての側鎖どうしのジスルフィド結合",
+        "αヘリックスとβシートは二次構造である。いずれもペプチド主鎖の C＝O と N−H の間の水素結合で安定化される。"
+      ],
+      [
+        "タンパク質中で、2つのシステイン残基の側鎖が酸化されてできる結合はどれか。",
+        "−S−S−",
+        "−CO−NH−",
+        "−CO−O−",
+        "−O−O−",
+        "2つの −SH が酸化されると、−S−S− で表されるジスルフィド結合ができる。"
+      ],
+      [
+        "1本のポリペプチド鎖全体が折りたたまれて生じる立体構造を何というか。",
+        "三次構造",
+        "一次構造",
+        "二次構造",
+        "四次構造",
+        "三次構造は1本の鎖全体の立体構造を指す。四次構造は複数の鎖が組み合わさった構造を指す。"
+      ],
+      [
+        "ヘモグロビンでは4本のポリペプチド鎖が組み合わさっている。この組み合わせを何というか。",
+        "四次構造",
+        "一次構造",
+        "二次構造",
+        "三次構造",
+        "複数のポリペプチド鎖がどのように集まって複合体をつくるかを四次構造という。"
+      ],
+      [
+        "卵白を加熱して固めたときのタンパク質の変化として、最も適切なものはどれか。",
+        "立体構造が崩れ、タンパク質分子どうしが凝集する",
+        "ペプチド結合がすべて切れ、遊離アミノ酸になる",
+        "新たにペプチド結合ができ、アミノ酸配列が決まる",
+        "アミノ酸残基がグルコースに変化する",
+        "加熱によってタンパク質が変性して折りたたみが崩れ、分子どうしが集まって固まる。通常の加熱凝固では主鎖のペプチド結合は保たれる。"
+      ],
+      [
+        "直鎖状のポリペプチド1分子にアミノ酸残基が51個ある。完全に加水分解するとき、水は何分子消費されるか。",
+        "50分子",
+        "49分子",
+        "51分子",
+        "52分子",
+        "直鎖状では残基51個をつなぐペプチド結合は50個である。結合を1個加水分解するごとに水1分子を消費する。"
+      ],
+      [
+        "酵素を構成するタンパク質が加熱で変性すると、触媒活性が低下することがある。理由として最も適切なものはどれか。",
+        "活性部位の形が変わり、基質が結合しにくくなるため",
+        "基質がすべて酵素に変化するため",
+        "酵素の一次構造が必ずすべて分解されるため",
+        "酵素が加熱で単糖類に変わるため",
+        "活性部位の形や官能基の配置はタンパク質の立体構造に依存する。折りたたみが崩れると、基質の結合や反応が妨げられることがある。"
+      ]
+    ]
+  ],
+  [
+    "検出反応",
+    [
+      [
+        "グルコース水溶液にフェーリング液を加えて加熱すると生じる沈殿はどれか。",
+        "赤褐色の Cu₂O",
+        "黒色の CuO",
+        "青白色の Cu(OH)₂",
+        "赤褐色の Fe(OH)₃",
+        "グルコースの還元作用で銅(II)が銅(I)になり、赤褐色の酸化銅(I) Cu₂O が沈殿する。"
+      ],
+      [
+        "未知の糖Xは、加水分解前にはフェーリング反応を示さなかった。完全に加水分解した液を中和すると、フェーリング反応を示した。Xとして最も適切なものはどれか。",
+        "スクロース",
+        "グルコース",
+        "マルトース",
+        "ラクトース",
+        "スクロース自体は還元性を示さない。加水分解で生じるグルコースとフルクトースは、アルカリ性のフェーリング液を還元する。"
+      ],
+      [
+        "キサントプロテイン反応を最もはっきり示すと考えられるアミノ酸はどれか。",
+        "チロシン",
+        "グリシン",
+        "アラニン",
+        "グルタミン酸",
+        "チロシンの側鎖には、ニトロ化されやすい芳香環がある。残りの3つの側鎖には芳香環がない。"
+      ],
+      [
+        "チロシンを含むタンパク質のキサントプロテイン反応で、黄色に呈色した液をアルカリ性にすると、通常どの色に変わるか。",
+        "橙色",
+        "青紫色",
+        "桃色",
+        "黄緑色",
+        "芳香環のニトロ化により黄色の生成物ができる。アルカリ性にすると、ニトロ化されたチロシン由来の部分などの状態が変わり、橙色が強くなる。"
+      ],
+      [
+        "未知試料はグリシン、グルコース、スクロース、デンプンのいずれかである。ニンヒドリン反応で青紫色を示した。試料はどれか。",
+        "グリシン",
+        "グルコース",
+        "スクロース",
+        "デンプン",
+        "グリシンのような遊離のα-アミノ酸はニンヒドリンと反応し、青紫色を示す。候補の糖類3つにはアミノ基がない。"
+      ],
+      [
+        "ビウレット反応で、アルカリ性のもと銅(II)イオンと結びついて紫色を示すのは、主にどの構造か。",
+        "複数のペプチド結合",
+        "遊離したカルボキシ基1個",
+        "側鎖のヒドロキシ基1個",
+        "単糖どうしのグリコシド結合",
+        "ビウレット反応は複数のペプチド結合を含む化合物の検出に使う。タンパク質や、一般にトリペプチド以上で紫色を示す。"
+      ],
+      [
+        "タンパク質水溶液がビウレット反応で紫色を示した。このタンパク質を完全に加水分解した液を、反応に適した液性に整えて調べる。どの組合せが予想されるか。",
+        "ビウレット反応は陰性、ニンヒドリン反応は陽性",
+        "どちらも陰性",
+        "ビウレット反応は陽性、ニンヒドリン反応は陰性",
+        "どちらも陽性",
+        "完全に加水分解するとペプチド結合が切れ、遊離アミノ酸になる。ビウレット反応の対象はなくなり、遊離アミノ酸はニンヒドリン反応を示す。"
+      ]
+    ]
+  ]
+];
+const byId = id => document.getElementById(id);
+const progress = byId('progress');
+const status = byId('status');
+const question = byId('question');
+const options = byId('options');
+const feedback = byId('feedback');
+const next = byId('next');
+const retry = byId('retry');
+const restart = byId('restart');
+const topics = byId("topics");
+const allQuestions = groups.flatMap(([, questions]) => questions);
+let selected = allQuestions;
+let round;
+let position;
+let missed;
+
+function shuffle(items) {
+  for (let index = items.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [items[index], items[other]] = [items[other], items[index]];
+  }
+  return items;
+}
+
+function start(items, focus = true) {
+  round = items;
+  position = 0;
+  missed = [];
+  retry.hidden = true;
+  restart.hidden = true;
+  progress.max = round.length;
+  showQuestion(focus);
+}
+
+function showQuestion(focus = true) {
+  const [prompt, answer, ...remaining] = round[position];
+  const explanation = remaining.pop();
+  progress.value = position;
+  status.textContent = `第 ${position + 1} 問 / 全 ${round.length} 問`;
+  const [heading, ...formula] = prompt.split('\n');
+  question.textContent = heading;
+  if (formula.length) {
+    const structure = document.createElement('code');
+    structure.className = 'structure';
+    structure.textContent = formula.join('\n');
+    question.append(structure);
+  }
+  options.replaceChildren();
+  feedback.replaceChildren();
+  next.hidden = true;
+  next.textContent = position + 1 === round.length ? '結果を見る' : '次の問題へ';
+
+  for (const choice of shuffle([answer, ...remaining])) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = choice;
+    button.addEventListener('click', () => {
+      const correct = choice === answer;
+      if (!correct) missed.push(round[position]);
+      for (const option of options.children) {
+        option.disabled = true;
+        if (option.textContent === answer) option.classList.add('correct');
+      }
+      if (!correct) button.classList.add('wrong');
+      const result = document.createElement('strong');
+      result.textContent = correct ? '正解' : `不正解。正解は「${answer}」です。`;
+      const detail = document.createElement('p');
+      detail.textContent = explanation;
+      feedback.replaceChildren(result, detail);
+      progress.value = position + 1;
+      next.hidden = false;
+      next.focus();
+    });
+    options.append(button);
+  }
+  if (focus) question.focus();
+}
+
+next.addEventListener('click', () => {
+  position++;
+  if (position < round.length) {
+    showQuestion();
+    return;
+  }
+  status.textContent = '結果';
+  question.textContent = `${round.length} 問中 ${round.length - missed.length} 問正解`;
+  options.replaceChildren();
+  feedback.replaceChildren();
+  next.hidden = true;
+  retry.hidden = missed.length === 0;
+  restart.hidden = false;
+  question.focus();
+});
+retry.addEventListener('click', () => start([...missed]));
+restart.textContent = '選んだ範囲を解き直す';
+restart.addEventListener('click', () => start(selected));
+for (const [label, questions] of [[`全${allQuestions.length}問`, allQuestions], ...groups]) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.setAttribute('aria-pressed', String(questions === selected));
+  button.addEventListener('click', () => {
+    selected = questions;
+    for (const topic of topics.children) {
+      topic.setAttribute('aria-pressed', String(topic === button));
+    }
+    start(selected);
+  });
+  topics.append(button);
+}
+start(selected, false);
+</script>
+</body>
+</html>
